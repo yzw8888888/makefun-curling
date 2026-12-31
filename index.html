@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Curling Clash</title><style>body{margin:0;background:#0b2239;color:#fff;font-family:sans-serif;text-align:center}canvas{background:linear-gradient(#dff4ff,#a8d8f0);border-radius:12px;margin:10px}button{padding:10px 20px;font-size:16px;border-radius:8px;border:0;background:#ffb703;cursor:pointer}</style></head><body><h1>🥌 Curling Clash</h1><p id="info">Drag back from the stone and release to throw. Closest to the center scores!</p><canvas id="c" width="420" height="640"></canvas><br><button onclick="reset()">New Game</button><script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');let stones=[],turn=0,score=[0,0],drag=null,round=1;
+const CX=210,CY=120;
+function reset(){stones=[];turn=0;score=[0,0];round=1;info()} 
+function info(){document.getElementById('info').textContent=`Round ${round} · You ${score[0]} - ${score[1]} AI · ${turn%2==0?'Your throw':'AI throwing...'}`}
+function draw(){x.clearRect(0,0,420,640);[[90,'#3a86ff'],[65,'#fff'],[42,'#e63946'],[18,'#fff']].forEach(([r,c])=>{x.beginPath();x.arc(CX,CY,r,0,7);x.fillStyle=c;x.fill()});
+stones.forEach(s=>{x.beginPath();x.arc(s.x,s.y,14,0,7);x.fillStyle=s.p==0?'#ffd60a':'#222';x.fill();x.beginPath();x.arc(s.x,s.y,7,0,7);x.fillStyle=s.p==0?'#222':'#ffd60a';x.fill()});
+if(turn%2==0&&!stones.moving){x.beginPath();x.arc(CX,560,14,0,7);x.fillStyle='#ffd60a';x.fill()}
+if(drag){x.beginPath();x.moveTo(CX,560);x.lineTo(drag.x,drag.y);x.strokeStyle='#e63946';x.lineWidth=3;x.stroke()}
+requestAnimationFrame(step)}
+function step(){let moving=false;stones.forEach(s=>{if(Math.hypot(s.vx,s.vy)>0.05){moving=true;s.x+=s.vx;s.y+=s.vy;s.vx*=0.985;s.vy*=0.985;if(s.x<14||s.x>406)s.vx*=-0.7;if(s.y<14)s.vy*=-0.7}});
+for(let i=0;i<stones.length;i++)for(let j=i+1;j<stones.length;j++){let a=stones[i],b=stones[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<28&&d>0){let nx=dx/d,ny=dy/d,p=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;a.vx-=p*nx;a.vy-=p*ny;b.vx+=p*nx;b.vy+=p*ny;b.x+=nx*(28-d)/2;b.y+=ny*(28-d)/2;a.x-=nx*(28-d)/2;a.y-=ny*(28-d)/2}}
+stones=stones.filter(s=>s.y<650);
+if(stones.moving&&!moving){stones.moving=false;next()}
+draw()}
+function throwStone(p,vx,vy){stones.push({x:CX,y:560,vx,vy,p});stones.moving=true;turn++;info()}
+function next(){if(turn>=8){let d=stones.map(s=>[Math.hypot(s.x-CX,s.y-CY),s.p]).sort((a,b)=>a[0]-b[0]);if(d.length&&d[0][0]<90){let w=d[0][1],pts=0;for(let s of d){if(s[1]==w&&s[0]<90)pts++;else break}score[w]+=pts}
+round++;turn=0;stones=[];if(round>5){document.getElementById('info').textContent=`Game over! You ${score[0]} - ${score[1]} AI ${score[0]>score[1]?'🏆 You win!':score[0]<score[1]?'AI wins':'Draw'}`;return}info();return}
+info();if(turn%2==1)setTimeout(()=>{let tx=CX+(Math.random()-0.5)*50,ty=CY+(Math.random()-0.5)*50;throwStone(1,(tx-CX)/55,(ty-560)/55)},600)}
+cv.onpointerdown=e=>{if(turn%2==0&&!stones.moving)drag={x:e.offsetX,y:e.offsetY}};
+cv.onpointermove=e=>{if(drag)drag={x:e.offsetX,y:e.offsetY}};
+cv.onpointerup=e=>{if(drag){throwStone(0,(CX-drag.x)/18,(560-drag.y)/18);drag=null}};
+reset();draw();
+</script></body></html>
